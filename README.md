@@ -56,20 +56,25 @@ Every CSV behind the write-up ships in `results/loopicl/`. This command prints e
 .venv/bin/python -m loopicl_rowexit.tables
 ```
 
-To regenerate the CSVs, run `scripts/reproduce.sh`. With no arguments it runs every stage except re-collecting the gate's training data and re-training the gates; those two use the shipped gates unless you ask for them:
+To regenerate the CSVs, run `scripts/reproduce.sh`. With no arguments it runs the tests and every experiment, using the shipped gates:
 
 ```bash
-scripts/reproduce.sh                                   # tests, then every experiment (about 4 h on an RTX 2080)
-scripts/reproduce.sh gate-data gate-train rowgate      # also rebuild the gates from scratch (+ about 2 h)
-git diff --stat results/                               # what changed
+scripts/reproduce.sh                                            # tests, then every experiment
+scripts/reproduce.sh gate-data-download gate-train rowgate      # rebuild the shipped gates exactly, then re-evaluate them
+git diff --stat results/ runs/                                  # what changed
 ```
+
+The gates can be rebuilt in two ways:
+- **Exactly** (`gate-data-download gate-train`): downloads the trajectories the shipped gates were trained on (release `v1.0`, 467 MB; `gh` must be logged in while the repository is private) and retrains all 20 gates. Training is deterministic: it gives the shipped weights bit for bit.
+- **From new synthetic tables** (`gate-data gate-train`): regenerates the trajectories with the TabICL prior. The shipped trajectories cannot be regenerated bit for bit: they were collected before `PYTHONHASHSEED` was pinned, and the prior's output depends on it. With the pin (now set by `reproduce.sh` and required by the collector), new collections are deterministic, but they are different tables, so the gates come out different.
 
 | Stage | Write-up section | Script | Output in `results/loopicl/` |
 |---|---|---|---|
 | `tests` | exactness | `pytest tests` | |
 | `depth` | 3.1 looping helps | `python -m loopicl_rowexit.loopicl_ext` | `openml_depth.csv` |
 | `ee-cache` | 3.2 gate-aware cache | `bench/eval_loopicl_ee_cache.py` | `early_exit_cache.csv` |
-| `gate-data` | gate training data, headroom | `python -m loopicl_rowexit.loopicl_rowgate collect … / headroom` | `runs/loopicl_rowgate/{openml,val,train}/`, `rowgate_headroom.csv` |
+| `gate-data-download` | shipped gate training data, headroom | `gh release download` + `loopicl_rowgate headroom` | `runs/loopicl_rowgate/{openml,val,train}/`, `rowgate_headroom.csv` |
+| `gate-data` | new gate training data, headroom | `python -m loopicl_rowexit.loopicl_rowgate collect … / headroom` | `runs/loopicl_rowgate/{openml,val,train}/`, `rowgate_headroom.csv` |
 | `gate-train` | gate selection on held-out synthetic tables | `python -m loopicl_rowexit.loopicl_rowgate train` | `runs/loopicl_rowgate/gates/`, `rowgate_prior.csv` |
 | `rowgate` | 3.3 per-row gate | `bench/eval_loopicl_rowgate.py` + `report_rowgate` | `rowgate.csv`, `rowgate_summary.csv`, `rowgate_pareto.png` |
 | `sched` | 3.4 scheduling | `bench/bench_loopicl_cdb.py` + `report_cdb` | `cdb.csv` |
@@ -82,7 +87,7 @@ Two other scripts are not part of the default run: `bench/bench_loopicl_rowgate_
 
 **What to expect when re-running.**
 - *Accuracy* (log-loss, accuracy, exit loops) depends only on the code, the weights, the data splits and the seeds, all of which are fixed. Re-runs agree with the shipped CSVs up to floating-point noise from GPU kernels.
-- *Gate training*: the trajectory collection and the training are seeded (train tables seed 11, validation seed 22, training seed 0).
+- *Gate training* is seeded (training seed 0; train tables seed 11, validation tables seed 22, with `PYTHONHASHSEED=0`) and deterministic on a given set of trajectories.
 - *Timings* (ms, rows/s) are from one RTX 2080 (8 GB). On other GPUs the absolute numbers change; the comparisons between methods are what the write-up relies on.
 
 ## Layout
@@ -94,7 +99,7 @@ tests/             exactness tests against LoopICL's own forward pass
 examples/          quickstart
 results/loopicl/   every result CSV and figure of the write-up
 runs/loopicl_rowgate/gates/   trained gates (+ train_log.txt)
-scripts/           setup.sh, reproduce.sh, weights.sha256
+scripts/           setup.sh, reproduce.sh, checksums of the weights and the trajectories
 docs/              APPROACH_AND_EXPERIMENTS.md
 ```
 

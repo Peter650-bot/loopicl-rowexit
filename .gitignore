@@ -10,3 +10,4 @@ runs/loopicl_rowgate/*
 !runs/loopicl_rowgate/gates/
 !runs/loopicl_rowgate/train_log.txt
 runs/*.log
+runs/*.tar.zst

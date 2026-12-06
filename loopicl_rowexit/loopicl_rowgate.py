@@ -419,6 +419,13 @@ def load_store(d: Path):
 
 
 def collect_prior(split: str, n_tables: int, seed: int, max_rows: int = 256, workers: int = 2):
+    # The TabICL prior iterates over a Python set of strings (graph_lib/_dataset.py), whose order
+    # follows the per-process string-hash seed; without a fixed PYTHONHASHSEED the tables differ
+    # from run to run even with every RNG seeded.
+    import os
+
+    if os.environ.get("PYTHONHASHSEED") in (None, "", "random"):
+        raise RuntimeError("set PYTHONHASHSEED (e.g. PYTHONHASHSEED=0) so the synthetic tables are reproducible")
     from tabicl.prior._genload import seed_worker
 
     from .prior import iter_tables, make_prior
