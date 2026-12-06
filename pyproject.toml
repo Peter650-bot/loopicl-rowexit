@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "loopicl-rowexit"
+version = "0.1.0"
+description = "Per-row early exit and depth-bucket scheduling for cached LoopICL"
+requires-python = ">=3.10"
+
+[tool.setuptools]
+packages = ["loopicl_rowexit"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

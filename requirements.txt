@@ -1,0 +1,18 @@
+# Exact versions used for every result in results/ (Python 3.12, CUDA 12.8 build of torch).
+torch==2.11.0
+numpy==2.5.4
+pandas==3.1.1
+scikit-learn==1.9.1
+scipy==1.18.1
+matplotlib==3.11.2
+pyarrow==26.0.1
+# needed by the TabICL synthetic prior (gate training data only)
+einops==0.8.2
+networkx==3.7
+xgboost==3.4.1
+psutil==7.2.2
+tqdm==4.70.1
+huggingface-hub==2.4.0
+threadpoolctl==3.8.0
+# tests
+pytest==9.2.0
