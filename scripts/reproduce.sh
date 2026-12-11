@@ -2,23 +2,23 @@
 # Re-run every experiment behind docs/APPROACH_AND_EXPERIMENTS.md. Outputs overwrite results/loopicl/
 # (compare with `git diff --stat results/`), then `python -m loopicl_rowexit.tables` prints the tables.
 #
-#   scripts/reproduce.sh                 # all stages except gate re-training (uses the shipped gates)
+#   scripts/reproduce.sh                 # every experiment with the shipped gates (~2 h)
 #   scripts/reproduce.sh gate-data gate-train rowgate tables   # chosen stages, in this order
 #
 # Stages (wall-clock on one RTX 2080 8 GB):
-#   tests       exactness tests                                         ~5 min
-#   depth       3.1  depth curve, released LoopICL, L = 1..24            ~25 min -> openml_depth.csv
-#   ee-cache    3.2  LoopICL's gate with/without the per-loop cache      ~15 min -> early_exit_cache.csv
+#   tests       exactness tests                                         < 1 min
+#   depth       3.1  depth curve, released LoopICL, L = 1..24            ~2 min  -> openml_depth.csv
+#   ee-cache    3.2  LoopICL's gate with/without the per-loop cache      ~3 min  -> early_exit_cache.csv
 #   gate-data-download  the exact trajectories the shipped gates were trained on   ~5 min
 #               (GitHub release asset, 467 MB)                                    -> runs/loopicl_rowgate/{openml,val,train}
-#   gate-data   new trajectories: OpenML, 300 val + 2,400 train prior tables ~35 min -> runs/loopicl_rowgate/{openml,val,train}
+#   gate-data   new trajectories: OpenML, 300 val + 2,400 train prior tables ~32 min -> runs/loopicl_rowgate/{openml,val,train}
 #               + label-free headroom check                                       -> rowgate_headroom.csv
-#   gate-train  20 gates (2 kinds x 2 feature sets x 5 betas), selection  ~10 min -> runs/loopicl_rowgate/gates/*.pt, rowgate_prior.csv
+#   gate-train  20 gates (2 kinds x 2 feature sets x 5 betas), selection  ~6 min  -> runs/loopicl_rowgate/gates/*.pt, rowgate_prior.csv
 #               (overwrites the shipped gates)
-#   rowgate     3.3  per-row gate / KL rule vs fixed depth and LoopICL's gate ~45 min -> rowgate.csv, rowgate_summary.csv
-#   sched       3.4  plain batches vs CDB vs depth buckets               ~30 min -> cdb.csv
-#   batchsize   3.5  batch-size sweep of every variant                   ~1.5 h  -> batchsize.csv, batchsize_summary.csv
-#   ctxloop     which loop's context a query row reads                  ~15 min -> ctxloop.csv
+#   rowgate     3.3  per-row gate / KL rule vs fixed depth and LoopICL's gate ~30 min -> rowgate.csv, rowgate_summary.csv
+#   sched       3.4  plain batches vs CDB vs depth buckets               ~25 min -> cdb.csv
+#   batchsize   3.5  batch-size sweep of every variant                   ~1 h    -> batchsize.csv, batchsize_summary.csv
+#   ctxloop     which loop's context a query row reads                  ~1 min  -> ctxloop.csv
 #   figures     schematic figures (CPU; also checks the schedule simulator against the scheduler code)
 #   tables      print every table of the write-up from results/loopicl/
 set -euo pipefail

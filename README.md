@@ -59,7 +59,7 @@ Every CSV behind the write-up ships in `results/loopicl/`. This command prints e
 To regenerate the CSVs, run `scripts/reproduce.sh`. With no arguments it runs the tests and every experiment, using the shipped gates:
 
 ```bash
-scripts/reproduce.sh                                            # tests, then every experiment
+scripts/reproduce.sh                                            # tests, then every experiment (~2 h on an RTX 2080)
 scripts/reproduce.sh gate-data-download gate-train rowgate      # rebuild the shipped gates exactly, then re-evaluate them
 git diff --stat results/ runs/                                  # what changed
 ```
@@ -86,9 +86,20 @@ The gates can be rebuilt in two ways:
 Two other scripts are not part of the default run: `bench/bench_loopicl_rowgate_batch.py` (query cost per batch size, `rowgate_batch.csv`) and `bench/bench_mixed_step.py` (cost of a mixed-depth step, `mixed_step.csv`). `bench/eval_loopicl_ee.py` re-runs LoopICL's own early exit against fixed depth (`early_exit.csv`).
 
 **What to expect when re-running.**
-- *Accuracy* (log-loss, accuracy, exit loops) depends only on the code, the weights, the data splits and the seeds, all of which are fixed. Re-runs agree with the shipped CSVs up to floating-point noise from GPU kernels.
+- *Accuracy* (log-loss, accuracy, exit loops) depends only on the code, the weights, the data splits and the seeds, all of which are fixed.
 - *Gate training* is seeded (training seed 0; train tables seed 11, validation tables seed 22, with `PYTHONHASHSEED=0`) and deterministic on a given set of trajectories.
 - *Timings* (ms, rows/s) are from one RTX 2080 (8 GB). On other GPUs the absolute numbers change; the comparisons between methods are what the write-up relies on.
+
+**Reproduction check** (fresh clone of this repository, `scripts/setup.sh`, then `scripts/reproduce.sh`, same RTX 2080):
+
+| What | Result |
+|---|---|
+| Tests | 48 passed |
+| `openml_depth.csv`, `early_exit_cache.csv`, `ctxloop.csv`, `rowgate.csv` (shipped gates) | identical to the shipped files in every accuracy column (log-loss, accuracy, AUC, exit and query loops: max difference 0.0) |
+| OpenML trajectories (`collect-openml`) | bit-identical |
+| Gates retrained from the release trajectories | bit-identical to the shipped gates (all 20 files) |
+| `cdb.csv`, `batchsize.csv` | identical per-row decisions (loops, bucket fill, exit-loop agreement, out-of-memory cases); speed-ups within ±0.05× of the shipped ones; absolute rows/s 3–11 % higher in the re-run |
+| Gates trained on *new* synthetic tables (an independent re-collection) | same conclusions: main gate 0.3391 log-loss at 3.49 query loops (shipped 0.3395 at 3.51), −0.0036 [−0.0060, −0.0017] vs fixed depth at equal loops. With these gates the learned gate's edge over the KL rule is significant (−0.0013 [−0.0023, −0.0002]); with the shipped gates it is not. |
 
 ## Layout
 
